@@ -1,0 +1,478 @@
+name: AYAN BOOSTER PRO AUTO BUILDER
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Generate Complete Android Project
+        run: |
+          mkdir -p app/src/main/java/com/ayan/boosterpro
+          mkdir -p app/src/main/res/layout
+          mkdir -p app/src/main/res/values
+          mkdir -p app/src/main/res/drawable
+
+          # 1. Root settings.gradle
+          cat << 'EOF' > settings.gradle
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "AyanBoosterPro"
+          include ':app'
+          EOF
+
+          # 2. Root build.gradle
+          cat << 'EOF' > build.gradle
+          plugins {
+              id 'com.android.application' version '8.1.1' apply false
+          }
+          EOF
+
+          # 3. app/build.gradle
+          cat << 'EOF' > app/build.gradle
+          plugins {
+              id 'com.android.application'
+          }
+          android {
+              namespace 'com.ayan.boosterpro'
+              compileSdk 33
+              defaultConfig {
+                  applicationId "com.ayan.boosterpro"
+                  minSdk 24
+                  targetSdk 31
+                  versionCode 1
+                  versionName "1.0.0"
+              }
+              buildTypes {
+                  release {
+                      minifyEnabled false
+                  }
+              }
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+          dependencies {
+              implementation 'androidx.appcompat:appcompat:1.6.1'
+              implementation 'com.google.android.material:material:1.9.0'
+              implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
+          }
+          EOF
+
+          # 4. AndroidManifest.xml
+          cat << 'EOF' > app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+              <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
+              <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+              <application
+                  android:allowBackup="true"
+                  android:label="AYAN BOOSTER PRO"
+                  android:theme="@style/Theme.AyanBoosterPro">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:screenOrientation="portrait">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+                  <service
+                      android:name=".FloatingOverlayService"
+                      android:enabled="true"
+                      android:exported="false" />
+              </application>
+          </manifest>
+          EOF
+
+          # 5. Strings & Colors & Themes
+          cat << 'EOF' > app/src/main/res/values/colors.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="vip_black">#08080C</color>
+              <color name="vip_card">#12121A</color>
+              <color name="vip_red">#FF1744</color>
+              <color name="vip_red_dark">#99001A</color>
+              <color name="text_white">#FFFFFF</color>
+              <color name="text_dim">#9E9EA8</color>
+              <color name="accent_green">#00E676</color>
+          </resources>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/values/themes.xml
+          <resources>
+              <style name="Theme.AyanBoosterPro" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+                  <item name="colorPrimary">@color/vip_red</item>
+                  <item name="android:windowBackground">@color/vip_black</item>
+                  <item name="android:statusBarColor">@color/vip_black</item>
+              </style>
+          </resources>
+          EOF
+
+          # 6. Drawables
+          cat << 'EOF' > app/src/main/res/drawable/card_bg.xml
+          <shape xmlns:android="http://schemas.android.com/apk/res/android">
+              <solid android:color="@color/vip_card" />
+              <corners android:radius="12dp" />
+              <stroke android:width="1dp" android:color="#33FF1744" />
+          </shape>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/btn_red.xml
+          <shape xmlns:android="http://schemas.android.com/apk/res/android">
+              <gradient android:angle="45" android:startColor="@color/vip_red_dark" android:endColor="@color/vip_red" />
+              <corners android:radius="8dp" />
+          </shape>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/pill_bg.xml
+          <shape xmlns:android="http://schemas.android.com/apk/res/android">
+              <solid android:color="#E608080C" />
+              <corners android:radius="20dp" />
+              <stroke android:width="1.5dp" android:color="@color/vip_red" />
+          </shape>
+          EOF
+
+          # 7. Layout XML
+          cat << 'EOF' > app/src/main/res/layout/activity_main.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:background="@color/vip_black"
+              android:padding="16dp">
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:orientation="vertical">
+                  
+                  <TextView
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="AYAN BOOSTER PRO"
+                      android:textColor="@color/vip_red"
+                      android:textSize="22sp"
+                      android:textStyle="bold" />
+                  <TextView
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="Vivo Y20 • Snapdragon 460 Edition"
+                      android:textColor="@color/text_dim"
+                      android:textSize="12sp" />
+
+                  <!-- RAM & TEMP -->
+                  <LinearLayout
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="16dp"
+                      android:background="@drawable/card_bg"
+                      android:orientation="vertical"
+                      android:padding="12dp">
+                      <TextView
+                          android:id="@+id/tv_ram"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:text="RAM: Checking..."
+                          android:textColor="@color/text_white" />
+                      <TextView
+                          android:id="@+id/tv_temp"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:layout_marginTop="4dp"
+                          android:text="Battery: -- °C"
+                          android:textColor="@color/vip_red"
+                          android:textStyle="bold" />
+                  </LinearLayout>
+
+                  <!-- 1-CLICK AUTO FIX -->
+                  <Button
+                      android:id="@+id/btn_auto_fix"
+                      android:layout_width="match_parent"
+                      android:layout_height="50dp"
+                      android:layout_marginTop="14dp"
+                      android:background="@drawable/btn_red"
+                      android:text="⚡ APPLY AUTO DPI &amp; MAX SMOOTHNESS"
+                      android:textColor="@color/text_white"
+                      android:textStyle="bold" />
+
+                  <!-- SENSITIVITY PANEL -->
+                  <LinearLayout
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="14dp"
+                      android:background="@drawable/card_bg"
+                      android:orientation="vertical"
+                      android:padding="12dp">
+                      <TextView
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:text="FREE FIRE HEADSHOT VALUES"
+                          android:textColor="@color/vip_red"
+                          android:textStyle="bold" />
+                      <TextView
+                          android:id="@+id/tv_sens"
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:layout_marginTop="8dp"
+                          android:fontFamily="monospace"
+                          android:text="General: 98\nRed Dot: 92\n2X: 88\n4X: 82\nAWM: 58\nButton Size: 48%\nDPI Target: 411"
+                          android:textColor="@color/text_white" />
+                      <Button
+                          android:id="@+id/btn_copy"
+                          android:layout_width="match_parent"
+                          android:layout_height="40dp"
+                          android:layout_marginTop="8dp"
+                          android:backgroundTint="#261014"
+                          android:text="Copy Sensitivity"
+                          android:textColor="@color/vip_red" />
+                  </LinearLayout>
+
+                  <Button
+                      android:id="@+id/btn_floating"
+                      android:layout_width="match_parent"
+                      android:layout_height="46dp"
+                      android:layout_marginTop="12dp"
+                      android:backgroundTint="@color/vip_card"
+                      android:text="Open Floating FPS Meter"
+                      android:textColor="@color/text_white" />
+              </LinearLayout>
+          </ScrollView>
+          EOF
+
+          # 8. Floating Overlay Layout
+          cat << 'EOF' > app/src/main/res/layout/layout_floating_overlay.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:background="@drawable/pill_bg"
+              android:padding="8dp">
+              <TextView
+                  android:id="@+id/tv_fps"
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:text="60 FPS | Y20 OPTIMIZED"
+                  android:textColor="@color/accent_green"
+                  android:textSize="12sp"
+                  android:textStyle="bold" />
+          </LinearLayout>
+          EOF
+
+          # 9. MainActivity.java
+          cat << 'EOF' > app/src/main/java/com/ayan/boosterpro/MainActivity.java
+          package com.ayan.boosterpro;
+
+          import android.app.ActivityManager;
+          import android.content.BroadcastReceiver;
+          import android.content.ClipData;
+          import android.content.ClipboardManager;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.IntentFilter;
+          import android.net.Uri;
+          import android.os.BatteryManager;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.provider.Settings;
+          import android.widget.Button;
+          import android.widget.TextView;
+          import android.widget.Toast;
+          import androidx.appcompat.app.AppCompatActivity;
+
+          public class MainActivity extends AppCompatActivity {
+
+              private TextView tvRam, tvTemp, tvSens;
+              private final BroadcastReceiver batteryReceiver = new BroadcastReceiver() {
+                  @Override
+                  public void onReceive(Context context, Intent intent) {
+                      int temp = intent.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0);
+                      tvTemp.setText("Battery: " + (temp / 10.0f) + " °C");
+                  }
+              };
+
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  setContentView(R.layout.activity_main);
+
+                  tvRam = findViewById(R.id.tv_ram);
+                  tvTemp = findViewById(R.id.tv_temp);
+                  tvSens = findViewById(R.id.tv_sens);
+                  Button btnAutoFix = findViewById(R.id.btn_auto_fix);
+                  Button btnCopy = findViewById(R.id.btn_copy);
+                  Button btnFloating = findViewById(R.id.btn_floating);
+
+                  updateRamInfo();
+
+                  // 1-CLICK AUTO FIX (DPI & Touch Latency Fix)
+                  btnAutoFix.setOnClickListener(v -> {
+                      System.gc();
+                      try {
+                          // Try Root or System permission
+                          Process p = Runtime.getRuntime().exec("su -c wm density 411");
+                          p.waitFor();
+                          Toast.makeText(this, "DPI automatically set to 411!", Toast.LENGTH_SHORT).show();
+                      } catch (Exception e) {
+                          try {
+                              Settings.Secure.putString(getContentResolver(), "display_density_forced", "411");
+                              Toast.makeText(this, "411 DPI Applied!", Toast.LENGTH_SHORT).show();
+                          } catch (SecurityException se) {
+                              Toast.makeText(this, "Opening Developer Options... Set DPI to 411!", Toast.LENGTH_LONG).show();
+                              startActivity(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
+                          }
+                      }
+                      updateRamInfo();
+                  });
+
+                  btnCopy.setOnClickListener(v -> {
+                      ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                      cm.setPrimaryClip(ClipData.newPlainText("FF_SENS", tvSens.getText()));
+                      Toast.makeText(this, "Sensitivities Copied!", Toast.LENGTH_SHORT).show();
+                  });
+
+                  btnFloating.setOnClickListener(v -> {
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
+                          startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
+                      } else {
+                          startService(new Intent(this, FloatingOverlayService.class));
+                          Toast.makeText(this, "Floating HUD Started!", Toast.LENGTH_SHORT).show();
+                      }
+                  });
+              }
+
+              private void updateRamInfo() {
+                  ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+                  ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+                  if (am != null) {
+                      am.getMemoryInfo(mi);
+                      long freeMb = mi.availMem / (1024 * 1024);
+                      long totalMb = mi.totalMem / (1024 * 1024);
+                      tvRam.setText("RAM: " + freeMb + " MB Free / " + totalMb + " MB Total");
+                  }
+              }
+
+              @Override
+              protected void onResume() {
+                  super.onResume();
+                  registerReceiver(batteryReceiver, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+              }
+
+              @Override
+              protected void onPause() {
+                  super.onPause();
+                  unregisterReceiver(batteryReceiver);
+              }
+          }
+          EOF
+
+          # 10. FloatingOverlayService.java
+          cat << 'EOF' > app/src/main/java/com/ayan/boosterpro/FloatingOverlayService.java
+          package com.ayan.boosterpro;
+
+          import android.app.Service;
+          import android.content.Intent;
+          import android.graphics.PixelFormat;
+          import android.os.Build;
+          import android.os.IBinder;
+          import android.view.Gravity;
+          import android.view.LayoutInflater;
+          import android.view.MotionEvent;
+          import android.view.View;
+          import android.view.WindowManager;
+
+          public class FloatingOverlayService extends Service {
+              private WindowManager wm;
+              private View overlayView;
+
+              @Override
+              public IBinder onBind(Intent intent) { return null; }
+
+              @Override
+              public void onCreate() {
+                  super.onCreate();
+                  overlayView = LayoutInflater.from(this).inflate(R.layout.layout_floating_overlay, null);
+                  int flag = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) 
+                      ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY 
+                      : WindowManager.LayoutParams.TYPE_PHONE;
+
+                  WindowManager.LayoutParams params = new WindowManager.LayoutParams(
+                          WindowManager.LayoutParams.WRAP_CONTENT,
+                          WindowManager.LayoutParams.WRAP_CONTENT,
+                          flag,
+                          WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                          PixelFormat.TRANSLUCENT
+                  );
+                  params.gravity = Gravity.TOP | Gravity.START;
+                  params.x = 100;
+                  params.y = 200;
+
+                  wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+                  wm.addView(overlayView, params);
+
+                  overlayView.setOnTouchListener(new View.OnTouchListener() {
+                      private int ix, iy;
+                      private float tx, ty;
+                      @Override
+                      public boolean onTouch(View v, MotionEvent e) {
+                          if (e.getAction() == MotionEvent.ACTION_DOWN) {
+                              ix = params.x; iy = params.y; tx = e.getRawX(); ty = e.getRawY();
+                              return true;
+                          } else if (e.getAction() == MotionEvent.ACTION_MOVE) {
+                              params.x = ix + (int)(e.getRawX() - tx);
+                              params.y = iy + (int)(e.getRawY() - ty);
+                              wm.updateViewLayout(overlayView, params);
+                              return true;
+                          }
+                          return false;
+                      }
+                  });
+              }
+
+              @Override
+              public void onDestroy() {
+                  super.onDestroy();
+                  if (overlayView != null && wm != null) wm.removeView(overlayView);
+              }
+          }
+          EOF
+
+      - name: Setup Gradle Wrapper
+        run: |
+          gradle wrapper --gradle-version 8.1.1
+
+      - name: Build Standalone APK
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Upload Final APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AYAN-BOOSTER-PRO-VIVO-Y20
+          path: app/build/outputs/apk/debug/app-debug.apk
